@@ -85,6 +85,10 @@ npx bb-app stop
 recorded process really is that launcher, then stops it. Pass `--data-dir` when
 the bb you want to stop does not use the default `~/.bb/`.
 
+`stop` refuses to run when `BB_THREAD_ID` is set because stopping the bb that
+hosts a thread would terminate that thread's agent session. Restart from the
+desktop app, or run the launcher command from an external terminal instead.
+
 From the app, add or open a project, start a thread, and choose the provider
 you want that thread to use.
 

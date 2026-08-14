@@ -93,8 +93,10 @@ set of startup-only server or launcher env entries is:
 Setting or unsetting one still runs the reload for any other pending changes,
 but the running processes keep their current values. Apply it with a full
 launcher restart (`bb-app stop && bb-app start`) or by restarting the desktop
-app. In particular, changing or unsetting `BB_SERVER_BIND_HOST` does not close
-an existing `0.0.0.0` listener until that restart.
+app. Never run the launcher restart from a bb-hosted thread; ask the user to
+restart the desktop app, or run it from an external terminal. In particular,
+changing or unsetting `BB_SERVER_BIND_HOST` does not close an existing
+`0.0.0.0` listener until that restart.
 
 `bb-app config refresh` also notes any startup-only keys currently present in
 `config.json` or `env.json`; those values apply on the next full restart.
@@ -115,6 +117,10 @@ Two things read that file:
   `--data-dir` you started with when it is not the default `~/.bb/`.
 - The macOS desktop app asks before it uses a bb it did not start, and offers to
   stop that copy for you.
+
+The launcher refuses `stop` when `BB_THREAD_ID` is set because stopping the bb
+that hosts a thread would terminate that thread's agent session. Restart from
+the desktop app, or run the launcher command from an external terminal instead.
 
 Both confirm that the recorded process really is a bb launcher before they
 signal it, so a stale file left by a crash cannot stop an unrelated process.

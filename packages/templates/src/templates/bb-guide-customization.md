@@ -45,9 +45,10 @@ including binding/ports, data and the dev-app port, telemetry, inherited skill
 roots, and `BB_FF_*` flags. `BB_LOG_LEVEL` is also startup-only. Use
 `bb-app config`, not `bb-app env`, to change `BB_APP_URL`, `BB_INFERENCE`,
 `BB_INFERENCE_FALLBACK`, or `BB_TRANSCRIPTION` live. After a startup-only
-change, run `bb-app stop && bb-app start` or restart the desktop app. Until
-then, changing or unsetting `BB_SERVER_BIND_HOST` does not close a previous
-`0.0.0.0` listener.
+change, never stop or restart the bb instance hosting your thread. Ask the user
+to restart the desktop app, or have them run the launcher commands from an
+external terminal. Until then, changing or unsetting `BB_SERVER_BIND_HOST` does
+not close a previous `0.0.0.0` listener.
 
 With `--server-bind-host 0.0.0.0`, the startup listener and `app` rows show
 `http://0.0.0.0:<port>`. Health checks and the colocated daemon still connect

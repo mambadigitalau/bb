@@ -1459,8 +1459,8 @@ Supported keys:
   ${supportedConfigKeysText()}
 
 Startup-only:
-  BB_LOG_LEVEL changes require a full bb-app restart with
-  bb-app stop && bb-app start, or a desktop app restart.
+  BB_LOG_LEVEL changes require a full restart. Restart the desktop app,
+  or run bb-app stop && bb-app start from an external terminal.
 
 Config file:
   ${formatBbAppConfigPath(dataDir)}
@@ -1483,8 +1483,8 @@ Startup-only server and launcher keys:
   BB_MANAGED_DEV_BUILTIN_PLUGIN_HOT_RELOAD, BB_POSTHOG_API_KEY,
   BB_SERVER_BIND_HOST, BB_SERVER_PORT, BB_TELEMETRY, BB_TRANSCRIPTION,
   and BB_FF_* feature flags.
-  Changes require a full bb-app restart with bb-app stop && bb-app start,
-  or a desktop app restart. BB_APP_URL, BB_INFERENCE,
+  Changes require a full restart. Restart the desktop app, or run
+  bb-app stop && bb-app start from an external terminal. BB_APP_URL, BB_INFERENCE,
   BB_INFERENCE_FALLBACK, and BB_TRANSCRIPTION can instead be changed live
   with bb-app config.
 
@@ -1757,7 +1757,7 @@ function isStartupOnlyManagedKey(
 
 function printStartupOnlyChangeNotice(key: string): void {
   process.stdout.write(
-    `${key} is startup-only. The running process keeps its current value; a full bb-app restart is required to apply this change. Run \`bb-app stop && bb-app start\`, or restart the desktop app.\n`,
+    `${key} is startup-only. The running process keeps its current value; a full restart is required to apply this change. Restart the desktop app, or run \`bb-app stop && bb-app start\` from an external terminal.\n`,
   );
   if (key === "BB_SERVER_BIND_HOST") {
     process.stdout.write(
@@ -3176,6 +3176,17 @@ export async function runBbApp(
   if (command.kind === "invalid") {
     process.stderr.write(`Unknown bb-app command: ${command.command}\n\n`);
     printBbAppHelp();
+    process.exitCode = 1;
+    return;
+  }
+
+  if (
+    command.kind === "stop" &&
+    trimToUndefined(process.env.BB_THREAD_ID) !== undefined
+  ) {
+    process.stderr.write(
+      "Refusing to stop bb from inside a bb thread because that would terminate the current agent session. Ask the user to restart the desktop app, or run bb-app stop from an external terminal.\n",
+    );
     process.exitCode = 1;
     return;
   }

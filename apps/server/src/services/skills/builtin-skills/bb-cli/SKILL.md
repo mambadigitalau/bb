@@ -69,9 +69,10 @@ message agents, or inspect projects, providers, and environments.
   roots, and `BB_FF_*` flags. `BB_LOG_LEVEL` is also startup-only. Use
   `bb-app config`, not `bb-app env`, to change `BB_APP_URL`, `BB_INFERENCE`,
   `BB_INFERENCE_FALLBACK`, or `BB_TRANSCRIPTION` live. After a startup-only
-  change, run `bb-app stop && bb-app start` or restart the desktop app. Until
-  then, a server previously bound to `0.0.0.0` remains exposed even if
-  `BB_SERVER_BIND_HOST` was changed or unset.
+  change, never stop or restart the bb instance hosting your thread. Ask the
+  user to restart the desktop app, or have them run the launcher commands from
+  an external terminal. Until then, a server previously bound to `0.0.0.0`
+  remains exposed even if `BB_SERVER_BIND_HOST` was changed or unset.
 - Settings → General holds server-backed app-wide preferences, such as the
   macOS-only "Caffeinate" toggle. For details, read
   `references/app-settings.md` (in this skill's directory).

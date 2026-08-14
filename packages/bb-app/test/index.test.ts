@@ -668,6 +668,59 @@ describe("bb-app launcher", () => {
     });
   });
 
+  it("refuses to stop the bb instance hosting the current thread", async () => {
+    const previousExitCode = process.exitCode;
+    const previousThreadId = process.env.BB_THREAD_ID;
+    const stderr: string[] = [];
+    const write = vi
+      .spyOn(process.stderr, "write")
+      .mockImplementation((chunk) => {
+        stderr.push(typeof chunk === "string" ? chunk : chunk.toString());
+        return true;
+      });
+
+    try {
+      process.exitCode = undefined;
+      process.env.BB_THREAD_ID = "thr_current";
+
+      await runBbApp(["stop"]);
+
+      expect(process.exitCode).toBe(1);
+      expect(stderr.join("")).toContain(
+        "Refusing to stop bb from inside a bb thread",
+      );
+    } finally {
+      write.mockRestore();
+      process.exitCode = previousExitCode;
+      if (previousThreadId === undefined) {
+        delete process.env.BB_THREAD_ID;
+      } else {
+        process.env.BB_THREAD_ID = previousThreadId;
+      }
+    }
+  });
+
+  it("allows an external stop when thread context is blank", async () => {
+    const previousThreadId = process.env.BB_THREAD_ID;
+    const dataDir = mkdtempSync(join(tmpdir(), "bb-app-external-stop-"));
+
+    try {
+      process.env.BB_THREAD_ID = "   ";
+
+      const output = await captureStdout(() =>
+        runBbApp(["--data-dir", dataDir, "stop"]),
+      );
+
+      expect(output).toContain("No running bb recorded");
+    } finally {
+      if (previousThreadId === undefined) {
+        delete process.env.BB_THREAD_ID;
+      } else {
+        process.env.BB_THREAD_ID = previousThreadId;
+      }
+    }
+  });
+
   it("keeps CLI commands on the bb binary", () => {
     expect(resolveBbAppCommand(["status"])).toEqual({
       command: "status",
@@ -1518,7 +1571,7 @@ describe("bb-app launcher", () => {
       );
 
       expect(output).toContain(
-        "BB_LOG_LEVEL is startup-only. The running process keeps its current value; a full bb-app restart is required to apply this change. Run `bb-app stop && bb-app start`, or restart the desktop app.",
+        "BB_LOG_LEVEL is startup-only. The running process keeps its current value; a full restart is required to apply this change. Restart the desktop app, or run `bb-app stop && bb-app start` from an external terminal.",
       );
       expect(output).not.toContain("Reloaded running bb server config.");
       expect(server.reloadRequests()).toEqual([
@@ -1549,7 +1602,7 @@ describe("bb-app launcher", () => {
         );
 
         expect(output).toContain(
-          `${testCase.key} is startup-only. The running process keeps its current value; a full bb-app restart is required to apply this change.`,
+          `${testCase.key} is startup-only. The running process keeps its current value; a full restart is required to apply this change.`,
         );
         expect(output).not.toContain("Reloaded running bb server config.");
       }
@@ -1582,7 +1635,7 @@ describe("bb-app launcher", () => {
       );
 
       expect(output).toContain(
-        "BB_SERVER_BIND_HOST is startup-only. The running process keeps its current value; a full bb-app restart is required to apply this change. Run `bb-app stop && bb-app start`, or restart the desktop app.",
+        "BB_SERVER_BIND_HOST is startup-only. The running process keeps its current value; a full restart is required to apply this change. Restart the desktop app, or run `bb-app stop && bb-app start` from an external terminal.",
       );
       expect(output).toContain(
         "Until then, the server keeps its previous bind address. If it was bound to 0.0.0.0, that network exposure remains open.",
