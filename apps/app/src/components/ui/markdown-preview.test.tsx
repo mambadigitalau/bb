@@ -173,6 +173,64 @@ describe("MarkdownPreview", () => {
     expect(screen.queryByText(/Open with/)).toBeNull();
   });
 
+  it("shows a Finder action beside a local file link without replacing its normal action", () => {
+    const openPreview = vi.fn(() => true);
+    const showInFinder = vi.fn();
+    const rendered = render(
+      <MarkdownLocalFileContextMenuContext.Provider
+        value={() => [
+          {
+            id: "open-in",
+            items: [
+              {
+                id: "open-target:finder",
+                label: "Open in Finder",
+                onSelect: showInFinder,
+                secondaryAction: {
+                  label: "Show report.pdf in Finder",
+                },
+              },
+            ],
+            label: "Open in",
+            type: "submenu",
+          },
+        ]}
+      >
+        <MarkdownPreview
+          content="Open [the report](/workspace/report.pdf) or [the website](https://example.com)."
+          linkRouting={{
+            localFile: {
+              absoluteLinks: { kind: "trusted-host" },
+              onOpenLink: openPreview,
+            },
+          }}
+        />
+      </MarkdownLocalFileContextMenuContext.Provider>,
+    );
+
+    fireEvent.click(screen.getByRole("link", { name: /the report/ }));
+    expect(openPreview).toHaveBeenCalledTimes(1);
+    expect(showInFinder).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Show report.pdf in Finder" }),
+    );
+    expect(showInFinder).toHaveBeenCalledTimes(1);
+    expect(openPreview).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole("button", { name: /in Finder/ })).toHaveLength(
+      1,
+    );
+
+    rendered.unmount();
+    render(
+      <MarkdownPreview
+        content="Open [the report](/workspace/report.pdf)."
+        linkRouting={workspaceLinkRouting}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /in Finder/ })).toBeNull();
+  });
+
   it("leaves inline-code Markdown paths as code without local file routing", () => {
     render(<MarkdownPreview content="Read `README.md`." />);
 

@@ -28,7 +28,6 @@ import type {
   TerminalSession,
   TimelineRow,
 } from "@bb/server-contract";
-import type { WorkspaceOpenTarget } from "@bb/host-daemon-contract";
 import { appToast } from "@/components/ui/app-toast";
 import { copyToClipboardWithToast } from "@/lib/clipboard";
 import type { ThreadSecondaryPanel as ThreadSecondaryPanelTab } from "@/lib/thread-secondary-panel";
@@ -77,6 +76,7 @@ import {
 } from "@/components/thread/ThreadActionsMenu";
 import { PluginThreadHeaderActions } from "@/components/plugin/PluginThreadHeaderActions";
 import { ThreadWorkspaceOpenButton } from "@/components/thread/ThreadWorkspaceOpenButton";
+import { WorkspaceOpenTargetIcon } from "@/components/workspace-open-target/WorkspaceOpenTargetIcon";
 import {
   formatEnvironmentDisplay,
   type EnvironmentDisplayHostContext,
@@ -211,6 +211,7 @@ import {
   resolveThreadWorkspacePreviewRootPath,
   resolveThreadWorkspaceOpenPath,
 } from "./threadWorkspaceOpenPath";
+import { buildLocalFileOpenTargetItems } from "./threadLocalFileOpenTargetItems";
 import {
   resolveThreadLocalFileLink,
   type ThreadLocalFileLinkResolution,
@@ -423,10 +424,6 @@ function buildMarkdownPreviewLinkRouting({
 function getLocalFileBasename(path: string): string {
   const normalizedPath = path.replace(/[\\/]+$/u, "");
   return normalizedPath.split(/[\\/]/u).at(-1) ?? path;
-}
-
-function buildOpenTargetMenuItemLabel(target: WorkspaceOpenTarget): string {
-  return `Open in ${target.label}`;
 }
 
 export function resolveHostFilePreviewLinkRootPath({
@@ -2273,18 +2270,16 @@ function ThreadDetailViewInternal(props: ThreadDetailViewInternalProps) {
       const lineNumber = getFilePreviewLineRangeStart({
         lineRange: link.lineRange,
       });
-      const openTargetItems = fileOpenTargets.map((target) => ({
-        id: `open-target:${target.id}`,
-        label: buildOpenTargetMenuItemLabel(target),
-        onSelect: () => {
-          void openPathInFileTarget({
-            lineNumber,
-            path: link.path,
-            rememberTarget: false,
-            targetId: target.id,
-          });
-        },
-      }));
+      const openTargetItems = buildLocalFileOpenTargetItems({
+        fileName: getLocalFileBasename(link.path),
+        lineNumber,
+        openPathInFileTarget,
+        path: link.path,
+        renderTargetIcon: (target) => (
+          <WorkspaceOpenTargetIcon className="size-3.5" target={target} />
+        ),
+        targets: fileOpenTargets,
+      });
       const items: MarkdownLocalFileContextMenuItem[] = [];
       if (openTargetItems.length > 0) {
         items.push({

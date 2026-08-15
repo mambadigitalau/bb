@@ -26,6 +26,12 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from "@bb/shared-ui/context-menu";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@bb/shared-ui/tooltip";
 import type {
   Components,
   ExtraProps,
@@ -61,6 +67,7 @@ import {
 import {
   MarkdownLocalFileContextMenuContext,
   type MarkdownLinkRouting,
+  type MarkdownLocalFileContextMenuAction,
   type MarkdownLocalFileContextMenuItem,
   type MarkdownLocalFileLinkRouting,
   type MarkdownLocalImageRouting,
@@ -268,6 +275,11 @@ type MarkdownPreviewPropsEqual = (
   next: MarkdownPreviewProps,
 ) => boolean;
 type MarkdownAnchorEvent = ReactMouseEvent<HTMLAnchorElement>;
+type MarkdownLocalFileSecondaryAction = MarkdownLocalFileContextMenuAction & {
+  secondaryAction: NonNullable<
+    MarkdownLocalFileContextMenuAction["secondaryAction"]
+  >;
+};
 type MarkdownBlockquoteProps = ComponentPropsWithoutRef<"blockquote"> &
   ExtraProps;
 type MarkdownCodeProps = ComponentPropsWithoutRef<"code"> & ExtraProps;
@@ -640,6 +652,9 @@ function MarkdownAnchor({
     localFileLink !== null && getContextMenuItems !== null
       ? getContextMenuItems(localFileLink)
       : null;
+  const secondaryAction = findMarkdownLocalFileSecondaryAction(
+    contextMenuItems ?? [],
+  );
   const handleAnchorClick = (event: MarkdownAnchorEvent) => {
     if (localFileLink && onOpenLocalFileLink) {
       if (onOpenLocalFileLink(localFileLink)) {
@@ -686,17 +701,63 @@ function MarkdownAnchor({
       ) : null}
     </RouteAnchor>
   );
-  if (contextMenuItems === null || contextMenuItems.length === 0) {
-    return anchor;
-  }
+  const anchorWithContextMenu =
+    contextMenuItems === null || contextMenuItems.length === 0 ? (
+      anchor
+    ) : (
+      <ContextMenu>
+        <ContextMenuTrigger asChild>{anchor}</ContextMenuTrigger>
+        <ContextMenuContent className="min-w-44">
+          {contextMenuItems.map(renderMarkdownLocalFileContextMenuItem)}
+        </ContextMenuContent>
+      </ContextMenu>
+    );
+
   return (
-    <ContextMenu>
-      <ContextMenuTrigger asChild>{anchor}</ContextMenuTrigger>
-      <ContextMenuContent className="min-w-44">
-        {contextMenuItems.map(renderMarkdownLocalFileContextMenuItem)}
-      </ContextMenuContent>
-    </ContextMenu>
+    <>
+      {anchorWithContextMenu}
+      {secondaryAction ? (
+        <TooltipProvider delayDuration={300}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                aria-label={secondaryAction.secondaryAction.label}
+                onClick={secondaryAction.onSelect}
+                className="ml-0.5 inline-flex size-4 cursor-pointer items-center justify-center rounded-sm align-[-0.125em] text-subtle-foreground hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                {secondaryAction.secondaryAction.icon ?? (
+                  <Icon name="FolderOpen" aria-hidden className="size-3" />
+                )}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>
+              {secondaryAction.secondaryAction.label}
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      ) : null}
+    </>
   );
+}
+
+function findMarkdownLocalFileSecondaryAction(
+  items: readonly MarkdownLocalFileContextMenuItem[],
+): MarkdownLocalFileSecondaryAction | null {
+  for (const item of items) {
+    if (item.type === "submenu") {
+      const nestedAction = findMarkdownLocalFileSecondaryAction(item.items);
+      if (nestedAction !== null) return nestedAction;
+      continue;
+    }
+    if (item.type !== "separator" && item.secondaryAction !== undefined) {
+      return {
+        ...item,
+        secondaryAction: item.secondaryAction,
+      };
+    }
+  }
+  return null;
 }
 
 function renderMarkdownLocalFileContextMenuItem(

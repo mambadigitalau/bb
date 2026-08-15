@@ -12,6 +12,14 @@ export interface MarkdownLocalFileContextMenuAction {
   id: string;
   label: ReactNode;
   onSelect: () => void;
+  /**
+   * Also expose this action as a control beside the rendered file link. The
+   * same callback powers both surfaces so local-host routing stays identical.
+   */
+  secondaryAction?: {
+    icon?: ReactNode;
+    label: string;
+  };
   type?: "action";
 }
 
